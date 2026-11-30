@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoCleanEnergy | Climate, Clean Energy & Policy Hub</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent: #0284c7;
+      --warn: #b45309;
+      --danger: #dc2626;
+      --ok: #15803d;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--primary);
+      color: #fff;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .brand { font-size: 1.25rem; font-weight: 700; }
+    .brand span { font-size: 0.8rem; font-weight: 400; opacity: 0.85; margin-left: 0.35rem; }
+    .navbar nav { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .navbar nav a {
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.84rem;
+      padding: 0.25rem 0.45rem;
+      border-radius: 5px;
+    }
+    .navbar nav a:hover { background: rgba(255,255,255,0.15); }
+
+    .container {
+      max-width: 1120px;
+      margin: 1.25rem auto;
+      padding: 0 1rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.4rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.4rem;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    h1, h2, h3 { color: var(--primary-dark); margin-bottom: 0.75rem; }
+    h1 { font-size: 1.35rem; }
+    h2 { font-size: 1.15rem; }
+    h3 { font-size: 1rem; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1.4rem;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+
+    /* Search & Map */
+    .search-bar { display: flex; gap: 0.6rem; margin-bottom: 0.9rem; flex-wrap: wrap; }
+    .search-bar input {
+      flex: 1;
+      min-width: 220px;
+      padding: 0.6rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+    #map {
+      height: 300px;
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 0.9rem;
+      z-index: 1;
+    }
+    .live-metrics, .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 0.8rem;
+    }
+    .metric-pill, .kpi {
+      background: #f0fdfa;
+      border: 1px solid #ccfbf1;
+      border-radius: 8px;
+      padding: 0.8rem;
+      display: flex;
+      flex-direction: column;
+    }
+    .metric-pill span, .kpi-label { font-size: 0.78rem; color: var(--muted); }
+    .metric-pill strong { font-size: 1.1rem; color: var(--primary-dark); }
+    .kpi strong { font-size: 1.4rem; color: var(--primary-dark); margin: 0.15rem 0; }
+    .kpi small { font-size: 0.76rem; color: var(--muted); }
+    .chart-wrapper { position: relative; height: 250px; width: 100%; margin-top: 1rem; }
+
+    /* Forms & Controls */
+    form { display: flex; flex-direction: column; gap: 0.75rem; }
+    label { display: flex; flex-direction: column; font-size: 0.86rem; font-weight: 600; gap: 0.25rem; }
+    .checkbox-row { flex-direction: row; align-items: center; font-weight: 500; gap: 0.5rem; }
+    input, select {
+      padding: 0.58rem 0.72rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    input[type="range"] { padding: 0; accent-color: var(--primary); }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 0.65rem 1.05rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.secondary:hover { background: #cbd5e1; }
+    button.recording { background: var(--danger); color: #fff; }
+
+    .result-box {
+      margin-top: 0.9rem;
+      padding: 0.9rem;
+      background: #f8fafc;
+      border-left: 4px solid var(--primary);
+      border-radius: 6px;
+      font-size: 0.88rem;
+    }
+    .hidden { display: none; }
+    .badge {
+      display: inline-block;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: #ccfbf1;
+      color: var(--primary-dark);
+      margin-right: 0.35rem;
+      margin-bottom: 0.3rem;
+    }
+    .badge.warn { background: #fef3c7; color: var(--warn); }
+    .badge.ok { background: #dcfce7; color: var(--ok); }
+    .badge.danger { background: #fee2e2; color: var(--danger); }
+
+    /* Policy Scheme & Gazette Cards */
+    .scheme-card, .gazette-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      background: #fcfdfd;
+    }
+    .scheme-card p, .gazette-item p { font-size: 0.86rem; color: var(--text); margin-top: 0.35rem; }
+    .gazette-list { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.9rem; }
+    .gazette-meta { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.25rem; }
+    .diff-box {
+      margin-top: 0.45rem;
+      padding: 0.5rem 0.7rem;
+      background: #f0fdfa;
+      border-radius: 6px;
+      font-size: 0.83rem;
+    }
+
+    /* Slider Simulator */
+    .slider-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 0.4rem 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+
+    /* Assistant */
+    .assistant-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+    .chat-window {
+      height: 260px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      background: #f8fafc;
+    }
+    .msg { padding: 0.6rem 0.85rem; border-radius: 10px; max-width: 85%; font-size: 0.88rem; word-wrap: break-word; }
+    .msg.user { background: var(--primary); color: #fff; align-self: flex-end; }
+    .msg.bot { background: #e2e8f0; color: var(--text); align-self: flex-start; }
+    .msg img { max-width: 210px; max-height: 150px; border-radius: 8px; margin-top: 0.4rem; display: block; }
+    .upload-preview {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.45rem 0.7rem;
+      background: #f0fdfa;
+      border: 1px dashed var(--primary);
+      border-radius: 8px;
+      margin-bottom: 0.6rem;
+      font-size: 0.84rem;
+    }
+    .upload-preview img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; }
+    .chat-controls { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+    .chat-controls input[type="text"] { flex: 1; min-width: 190px; }
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      background: #e2e8f0;
+      color: var(--text);
+      padding: 0.62rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .file-label:hover { background: #cbd5e1; }
+    #image-upload { display: none; }
+    .status-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.4rem; }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">EcoCleanEnergy <span>India &amp; Global Policy Hub</span></div>
+    <nav>
+      <a href="#explorer">Map</a>
+      <a href="#dashboard">Dashboard</a>
+      <a href="#policy-rco-cbam">RCO &amp; CBAM</a>
+      <a href="#policy-schemes">Schemes</a>
+      <a href="#policy-ndc">NDC Simulator</a>
+      <a href="#policy-gazette">Gazette</a>
+      <a href="#calculators">Solar &amp; Carbon</a>
+      <a href="#assistant">AI Assistant</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- 1. Location Search & Map -->
+    <section id="explorer" class="card">
+      <h1>Global Location &amp; Clean Energy Map Explorer</h1>
+      <form id="location-form" class="search-bar">
+        <input type="text" id="location-input" placeholder="Search any city (e.g., Gandhinagar, Mumbai, London, Tokyo)..." required />
+        <button type="submit">Search Location</button>
+      </form>
+      <div id="map"></div>
+      <div class="live-metrics">
+        <div class="metric-pill"><span>Selected Location</span><strong id="loc-name">New Delhi, India</strong></div>
+        <div class="metric-pill"><span>Temperature</span><strong id="loc-temp">-- °C</strong></div>
+        <div class="metric-pill"><span>Solar Irradiance</span><strong id="loc-solar">-- W/m²</strong></div>
+        <div class="metric-pill"><span>Daily Solar Potential</span><strong id="loc-daily-solar">-- kWh/m²</strong></div>
+        <div class="metric-pill"><span>Wind Speed (10m)</span><strong id="loc-wind">-- km/h</strong></div>
+      </div>
+      <p class="status-note">Search any city or click anywhere on the map to inspect live solar and wind potential.</p>
+    </section>
+
+    <!-- 2. 2026 Transition Dashboard -->
+    <section id="dashboard" class="card">
+      <h2>EcoCleanEnergy Transition Dashboard (2026)</h2>
+      <div class="kpi-grid">
+        <div class="kpi"><span class="kpi-label">India Non-Fossil Capacity</span><strong>297.36 GW</strong><small>Target: 500 GW by 2030</small></div>
+        <div class="kpi"><span class="kpi-label">India Solar PV (Oct 2026)</span><strong>174.55 GW</strong><small>MNRE Installed Capacity</small></div>
+        <div class="kpi"><span class="kpi-label">India RCO Target (FY26-27)</span><strong>35.95%</strong><small>Rising to 43.33% by FY29-30</small></div>
+        <div class="kpi"><span class="kpi-label">Global Wind + Solar (2031)</span><strong>&gt;28%</strong><small>Projected Global Power Share</small></div>
+      </div>
+      <div class="chart-wrapper"><canvas id="indiaEnergyChart"></canvas></div>
+    </section>
+
+    <!-- 3. Policy Module 1 & 2: RCO Tracker + EU CBAM Simulator -->
+    <div id="policy-rco-cbam" class="two-col">
+      <section class="card">
+        <h2>1. India RCO / RPO Compliance &amp; REC Tracker</h2>
+        <form id="rco-form">
+          <label>Compliance Fiscal Year
+            <select id="rco-fy">
+              <option value="2025-26">FY 2025–26 (33.01% Total RCO)</option>
+              <option value="2026-27" selected>FY 2026–27 (35.95% Total RCO)</option>
+              <option value="2029-30">FY 2029–30 (43.33% Total RCO)</option>
+            </select>
+          </label>
+          <label>Annual Total Power Consumption (MWh)
+            <input type="number" id="rco-total-mwh" value="10000" min="100" required />
+          </label>
+          <label>Actual Renewable Energy Procured (MWh)
+            <input type="number" id="rco-actual-mwh" value="2800" min="0" required />
+          </label>
+          <button type="submit">Check RCO Compliance</button>
+        </form>
+        <div id="rco-result" class="result-box hidden"></div>
+      </section>
+
+      <section class="card">
+        <h2>2. Carbon Pricing &amp; EU CBAM Export Simulator</h2>
+        <form id="cbam-form">
+          <label>Export Sector
+            <select id="cbam-sector">
+              <option value="1.85">Iron &amp; Steel (Default ~1.85 tCO₂/t)</option>
+              <option value="0.72">Cement (Default ~0.72 tCO₂/t)</option>
+              <option value="6.80">Aluminium (Default ~6.80 tCO₂/t)</option>
+              <option value="2.10">Fertilisers (Default ~2.10 tCO₂/t)</option>
+              <option value="9.00">Grey Hydrogen (Default ~9.00 tCO₂/t)</option>
+            </select>
+          </label>
+          <label>Annual EU Export Volume (Tonnes)
+            <input type="number" id="cbam-volume" value="5000" min="1" required />
+          </label>
+          <label>EU ETS Carbon Price (€ / tonne CO₂)
+            <input type="number" id="cbam-eu-price" value="75" min="1" step="1" required />
+          </label>
+          <label>Domestic Carbon Price Paid (India CCTS, € eq./t)
+            <input type="number" id="cbam-local-price" value="15" min="0" step="1" required />
+          </label>
+          <button type="submit">Simulate CBAM Liability</button>
+        </form>
+        <div id="cbam-result" class="result-box hidden"></div>
+      </section>
+    </div>
+
+    <!-- 4. Policy Module 3: Scheme Eligibility Matcher -->
+    <section id="policy-schemes" class="card">
+      <h2>3. Clean Energy Policy &amp; Scheme Eligibility Matcher (India)</h2>
+      <div class="two-col" style="margin-bottom:1rem;">
+        <label>Beneficiary Type
+          <select id="scheme-beneficiary">
+            <option value="all">All Beneficiaries</option>
+            <option value="household">Household / Residential</option>
+            <option value="farmer">Farmer / Agriculture</option>
+            <option value="msme">MSME / Industry</option>
+            <option value="developer">Developer / State Utility</option>
+          </select>
+        </label>
+        <label>Clean Energy Focus
+          <select id="scheme-focus">
+            <option value="all">All Focus Areas</option>
+            <option value="solar">Solar &amp; Rooftop</option>
+            <option value="bioenergy">Bioenergy &amp; CBG</option>
+            <option value="storage">Wind, Floating Solar &amp; BESS</option>
+            <option value="efficiency">Energy Efficiency &amp; Finance</option>
+          </select>
+        </label>
+      </div>
+      <div id="scheme-results" class="grid-3"></div>
+    </section>
+
+    <!-- 5. Policy Module 4: NDC & Panchamrit Scenario Simulator -->
+    <section id="policy-ndc" class="card">
+      <h2>4. NDC &amp; "Panchamrit" 2030 Policy Scenario Simulator</h2>
+      <div class="two-col">
+        <div>
+          <div style="margin-bottom:0.85rem;">
+            <div class="slider-row"><span>Annual Non-Fossil Additions (GW/yr)</span><span id="val-re">52 GW/yr</span></div>
+            <input type="range" id="sim-re" min="25" max="80" value="52" style="width:100%;" />
+          </div>
+          <div style="margin-bottom:0.85rem;">
+            <div class="slider-row"><span>EV Share of New Vehicle Sales by 2030</span><span id="val-ev">30%</span></div>
+            <input type="range" id="sim-ev" min="10" max="60" value="30" style="width:100%;" />
+          </div>
+          <div style="margin-bottom:0.85rem;">
+            <div class="slider-row"><span>Grid Battery Storage (BESS) Deployment</span><span id="val-bess">45 GWh</span></div>
+            <input type="range" id="sim-bess" min="10" max="100" value="45" style="width:100%;" />
+          </div>
+          <div>
+            <div class="slider-row"><span>Industrial Electrification &amp; Green H₂</span><span id="val-ind">25%</span></div>
+            <input type="range" id="sim-ind" min="5" max="50" value="25" style="width:100%;" />
+          </div>
+        </div>
+        <div class="result-box" style="margin-top:0;">
+          <h3>Projected 2030 Outcomes vs. India NDCs</h3>
+          <div style="margin-bottom:0.9rem;">
+            <strong>Non-Fossil Capacity (2030): <span id="out-nf-gw">505.4 GW</span></strong>
+            <span id="badge-nf" class="badge ok">On Track (Target: 500 GW)</span>
+            <div class="progress-track"><div id="bar-nf" class="progress-fill" style="width:100%;"></div></div>
+          </div>
+          <div>
+            <strong>GDP Emissions Intensity Cut (vs. 2005): <span id="out-int-pct">46.2%</span></strong>
+            <span id="badge-int" class="badge ok">On Track (Target: 45%)</span>
+            <div class="progress-track"><div id="bar-int" class="progress-fill" style="width:100%;"></div></div>
+          </div>
+          <p class="status-note" style="margin-top:0.75rem;">Baseline: 297.36 GW non-fossil capacity (mid-2026) and Draft National Electricity Policy (NEP) 2026 priorities.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Policy Module 5: Regulatory Gazette & Policy Diff Tracker -->
+    <section id="policy-gazette" class="card">
+      <h2>5. Regulatory Gazette &amp; Policy Diff Tracker</h2>
+      <div class="search-bar">
+        <input type="text" id="gazette-search" placeholder="Search notifications (e.g., CBAM, RCO, GOBARdhan, NEP 2026)..." />
+        <select id="gazette-agency">
+          <option value="all">All Agencies</option>
+          <option value="MNRE">MNRE</option>
+          <option value="MoP / BEE">MoP / BEE</option>
+          <option value="International">International (EU / IEA)</option>
+        </select>
+      </div>
+      <div id="gazette-list" class="gazette-list"></div>
+    </section>
+
+    <!-- 7. Citizen Calculators (Solar & Carbon) -->
+    <div id="calculators" class="two-col">
+      <section class="card">
+        <h2>India Rooftop Solar &amp; PM Surya Ghar Calculator</h2>
+        <form id="solar-form">
+          <label>Monthly Electricity Usage (kWh / Units)
+            <input type="number" id="solar-units" value="300" min="50" required />
+          </label>
+          <label>Electricity Tariff (₹ / kWh)
+            <input type="number" id="solar-tariff" value="7.5" step="0.1" required />
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="solar-special" />
+            Special Category State (+10% Subsidy)
+          </label>
+          <button type="submit">Calculate Solar Savings</button>
+        </form>
+        <div id="solar-result" class="result-box hidden"></div>
+      </section>
+
+      <section class="card">
+        <h2>Global Carbon Footprint Calculator</h2>
+        <form id="carbon-form">
+          <label>Region / Grid Mix
+            <select id="carbon-region">
+              <option value="0.71">India (0.71 kg CO₂/kWh)</option>
+              <option value="0.48">Global Average (0.48 kg CO₂/kWh)</option>
+              <option value="0.37">United States (0.37 kg CO₂/kWh)</option>
+              <option value="0.23">European Union (0.23 kg CO₂/kWh)</option>
+              <option value="0.55">China (0.55 kg CO₂/kWh)</option>
+              <option value="0.21">United Kingdom (0.21 kg CO₂/kWh)</option>
+            </select>
+          </label>
+          <label>Monthly Electricity (kWh)
+            <input type="number" id="carbon-kwh" value="250" min="0" required />
+          </label>
+          <label>Monthly Driving Distance (km)
+            <input type="number" id="carbon-km" value="500" min="0" required />
+          </label>
+          <label>Vehicle Type
+            <select id="carbon-fuel">
+              <option value="petrol">Petrol</option>
+              <option value="diesel">Diesel</option>
+              <option value="ev">Electric Vehicle (EV)</option>
+            </select>
+          </label>
+          <label>Monthly LPG Cylinders (14.2 kg)
+            <input type="number" id="carbon-lpg" value="1" step="0.5" min="0" required />
+          </label>
+          <button type="submit">Calculate Footprint</button>
+        </form>
+        <div id="carbon-result" class="result-box hidden"></div>
+      </section>
+    </div>
+
+    <!-- 8. Voice, Text & Image Assistant -->
+    <section id="assistant" class="card">
+      <div class="assistant-header">
+        <h2 style="margin-bottom:0;">EcoCleanEnergy Voice, Text &amp; Image Assistant</h2>
+        <button type="button" id="tts-toggle" class="secondary">🔊 Voice Output: ON</button>
+      </div>
+      <div id="chat-window" class="chat-window">
+        <div class="msg bot">
+          Ask me about RCO targets, EU CBAM, PM Surya Ghar, GOBARdhan, NDC 2030 goals, click 🎤 to speak, or upload an image.
+        </div>
+      </div>
+      <div id="upload-preview" class="upload-preview hidden">
+        <img id="preview-img" src="" alt="Uploaded preview" />
+        <span id="preview-name"></span>
+        <button type="button" id="clear-img" class="secondary" style="margin-left:auto; padding:0.3rem 0.6rem;">Remove</button>
+      </div>
+      <form id="chat-form" class="chat-controls">
+        <label for="image-upload" class="file-label">📷 Image</label>
+        <input type="file" id="image-upload" accept="image/*" />
+        <button type="button" id="mic-btn" class="secondary">🎤 Speak</button>
+        <input type="text" id="chat-input" placeholder="Ask a policy, climate, or clean energy question..." />
+        <button type="submit">Send</button>
+      </form>
+      <p id="voice-status" class="status-note"></p>
+    </section>
+  </main>
+
+  <script>
+    // --- 1. Interactive Map & Open-Meteo ---
+    const map = L.map("map").setView([28.6139, 77.2090], 5);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+    let marker = L.marker([28.6139, 77.2090]).addTo(map).bindPopup("New Delhi, India").openPopup();
+
+    async function fetchLocationEnergy(lat, lon, displayName) {
+      document.getElementById("loc-name").textContent = displayName;
+      marker.setLatLng([lat, lon]).bindPopup(displayName).openPopup();
+      map.setView([lat, lon], 10);
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,wind_speed_10m,shortwave_radiation&daily=shortwave_radiation_sum&timezone=auto`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const dailyMJ = data.daily?.shortwave_radiation_sum?.[0];
+        document.getElementById("loc-temp").textContent = `${data.current?.temperature_2m ?? "--"} °C`;
+        document.getElementById("loc-solar").textContent = `${data.current?.shortwave_radiation ?? "--"} W/m²`;
+        document.getElementById("loc-daily-solar").textContent = `${dailyMJ !== undefined ? (dailyMJ / 3.6).toFixed(2) : "--"} kWh/m²`;
+        document.getElementById("loc-wind").textContent = `${data.current?.wind_speed_10m ?? "--"} km/h`;
+      } catch {
+        document.getElementById("loc-solar").textContent = "Unavailable";
+      }
+    }
+
+    document.getElementById("location-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const query = document.getElementById("location-input").value.trim();
+      if (!query) return;
+      try {
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=en&format=json`);
+        const data = await res.json();
+        if (!data.results?.length) return alert("Location not found.");
+        const loc = data.results[0];
+        fetchLocationEnergy(loc.latitude, loc.longitude, [loc.name, loc.admin1, loc.country].filter(Boolean).join(", "));
+      } catch { alert("Unable to search location right now."); }
+    });
+
+    map.on("click", (e) => {
+      const { lat, lng } = e.latlng;
+      fetchLocationEnergy(lat.toFixed(4), lng.toFixed(4), `Lat ${lat.toFixed(2)}, Lon ${lng.toFixed(2)}`);
+    });
+    fetchLocationEnergy(28.6139, 77.2090, "New Delhi, India");
+
+    // --- 2. Dashboard Chart ---
+    new Chart(document.getElementById("indiaEnergyChart"), {
+      type: "bar",
+      data: {
+        labels: ["Solar PV (Oct 2026)", "Wind", "Hydro", "Bio Power", "Nuclear"],
+        datasets: [{
+          label: "Installed Capacity (GW)",
+          data: [174.55, 57.44, 57.24, 11.75, 8.78],
+          backgroundColor: ["#f59e0b", "#0ea5e9", "#0284c7", "#16a34a", "#6366f1"],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, title: { display: true, text: "GW" } } }
+      }
+    });
+
+    // --- 3. Policy Module 1: RCO / RPO Tracker ---
+    const RCO_TRAJECTORY = {
+      "2025-26": { total: 33.01, wind: 1.45, hydro: 1.22, dre: 2.10 },
+      "2026-27": { total: 35.95, wind: 1.97, hydro: 1.34, dre: 2.70 },
+      "2029-30": { total: 43.33, wind: 3.48, hydro: 1.33, dre: 4.50 }
+    };
+
+    document.getElementById("rco-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fy = document.getElementById("rco-fy").value;
+      const totalMwh = parseFloat(document.getElementById("rco-total-mwh").value);
+      const actualMwh = parseFloat(document.getElementById("rco-actual-mwh").value);
+      const t = RCO_TRAJECTORY[fy];
+
+      const requiredMwh = (totalMwh * t.total) / 100;
+      const windMwh = (totalMwh * t.wind) / 100;
+      const hydroMwh = (totalMwh * t.hydro) / 100;
+      const dreMwh = (totalMwh * t.dre) / 100;
+      const gapMwh = Math.max(0, requiredMwh - actualMwh);
+      const recsNeeded = Math.ceil(gapMwh);
+      const statusBadge = gapMwh === 0
+        ? `<span class="badge ok">Compliant</span>`
+        : `<span class="badge danger">Shortfall: ${gapMwh.toFixed(1)} MWh</span>`;
+
+      const box = document.getElementById("rco-result");
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        ${statusBadge}<br>
+        <strong>Mandatory Total RCO (${t.total}%):</strong> ${requiredMwh.toFixed(1)} MWh<br>
+        <strong>Sub-targets:</strong> Wind ${windMwh.toFixed(1)} MWh | Hydro ${hydroMwh.toFixed(1)} MWh | Distributed RE ${dreMwh.toFixed(1)} MWh<br>
+        <strong>RECs Needed to Offset Gap:</strong> ${recsNeeded.toLocaleString("en-IN")} RECs (1 REC = 1 MWh)
+      `;
+    });
+
+    // --- 4. Policy Module 2: EU CBAM Simulator ---
+    document.getElementById("cbam-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const intensity = parseFloat(document.getElementById("cbam-sector").value);
+      const vol = parseFloat(document.getElementById("cbam-volume").value);
+      const euPrice = parseFloat(document.getElementById("cbam-eu-price").value);
+      const localPrice = parseFloat(document.getElementById("cbam-local-price").value);
+
+      const embeddedCo2 = vol * intensity;
+      const netRate = Math.max(0, euPrice - localPrice);
+      const liabilityEur = embeddedCo2 * netRate;
+      const liabilityInr = liabilityEur * 90; // Approx. ₹90/€
+
+      const box = document.getElementById("cbam-result");
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <strong>Total Embedded Emissions:</strong> ${embeddedCo2.toLocaleString("en-IN", { maximumFractionDigits: 1 })} tCO₂<br>
+        <strong>Net CBAM Rate:</strong> €${netRate}/tCO₂ (after deducting domestic carbon price)<br>
+        <strong>Est. Annual CBAM Liability:</strong> €${Math.round(liabilityEur).toLocaleString("en-IN")} (~₹${Math.round(liabilityInr).toLocaleString("en-IN")})
+      `;
+    });
+
+    // --- 5. Policy Module 3: Scheme Eligibility Matcher ---
+    const SCHEMES = [
+      {
+        name: "PM Surya Ghar: Muft Bijli Yojana",
+        beneficiary: "household",
+        focus: "solar",
+        badge: "Up to ₹78,000 Subsidy",
+        desc: "Central subsidy for residential rooftop solar (₹30k/kW up to 2 kW, ₹18k for 3rd kW; +10% in special category states). Crossed 65.26 lakh households by Nov 2026."
+      },
+      {
+        name: "PM-KUSUM (Components A, B & C)",
+        beneficiary: "farmer",
+        focus: "solar",
+        badge: "Agriculture Solar",
+        desc: "Supports decentralized solar plants, standalone solar agricultural pumps, and solarization of grid-connected irrigation pumps."
+      },
+      {
+        name: "GOBARdhan – National Circular Bioenergy Scheme",
+        beneficiary: "developer",
+        focus: "bioenergy",
+        badge: "₹23,731 Cr Outlay",
+        desc: "Approved Aug 2026 (FY 2026–27 to FY 2035–36) to scale Compressed Biogas (CBG) plants and circular waste-to-energy infrastructure."
+      },
+      {
+        name: "Floating Solar + BESS Programme",
+        beneficiary: "developer",
+        focus: "storage",
+        badge: "5,000 MW + 10,000 MWh",
+        desc: "Pairs utility-scale floating solar on reservoirs with two-hour Battery Energy Storage Systems (BESS) for peak grid dispatch."
+      },
+      {
+        name: "Offshore Wind VGF Scheme",
+        beneficiary: "developer",
+        focus: "storage",
+        badge: "₹7,453 Cr VGF",
+        desc: "Viability Gap Funding for 1 GW of initial offshore wind capacity (500 MW each off Gujarat and Tamil Nadu coasts)."
+      },
+      {
+        name: "BEE Partial Risk Sharing Facility (PRSF)",
+        beneficiary: "msme",
+        focus: "efficiency",
+        badge: "40%–75% Credit Guarantee",
+        desc: "Provides partial credit guarantees (up to ₹15 crore per project) to help MSMEs and industries finance energy-efficiency upgrades."
+      }
+    ];
+
+    function renderSchemes() {
+      const b = document.getElementById("scheme-beneficiary").value;
+      const f = document.getElementById("scheme-focus").value;
+      const filtered = SCHEMES.filter(s => (b === "all" || s.beneficiary === b) && (f === "all" || s.focus === f));
+      const container = document.getElementById("scheme-results");
+      if (!filtered.length) {
+        container.innerHTML = `<p class="status-note">No exact match for this filter combination. Try selecting "All" in one dropdown.</p>`;
+        return;
+      }
+      container.innerHTML = filtered.map(s => `
+        <div class="scheme-card">
+          <span class="badge">${s.badge}</span>
+          <h3>${s.name}</h3>
+          <p>${s.desc}</p>
+        </div>
+      `).join("");
+    }
+    document.getElementById("scheme-beneficiary").addEventListener("change", renderSchemes);
+    document.getElementById("scheme-focus").addEventListener("change", renderSchemes);
+    renderSchemes();
+
+    // --- 6. Policy Module 4: NDC & Panchamrit Simulator ---
+    function updateSimulator() {
+      const reAdd = parseFloat(document.getElementById("sim-re").value);
+      const evShare = parseFloat(document.getElementById("sim-ev").value);
+      const bess = parseFloat(document.getElementById("sim-bess").value);
+      const ind = parseFloat(document.getElementById("sim-ind").value);
+
+      document.getElementById("val-re").textContent = `${reAdd} GW/yr`;
+      document.getElementById("val-ev").textContent = `${evShare}%`;
+      document.getElementById("val-bess").textContent = `${bess} GWh`;
+      document.getElementById("val-ind").textContent = `${ind}%`;
+
+      const projectedNf = 297.36 + (reAdd * 4);
+      const intensityCut = Math.min(60, 35.5 + (reAdd - 25) * 0.14 + (evShare - 10) * 0.12 + (bess - 10) * 0.04 + (ind - 5) * 0.16);
+
+      document.getElementById("out-nf-gw").textContent = `${projectedNf.toFixed(1)} GW`;
+      document.getElementById("bar-nf").style.width = `${Math.min(100, (projectedNf / 500) * 100)}%`;
+      const badgeNf = document.getElementById("badge-nf");
+      badgeNf.className = projectedNf >= 500 ? "badge ok" : "badge warn";
+      badgeNf.textContent = projectedNf >= 500 ? "On Track (Target: 500 GW)" : `Shortfall: ${(500 - projectedNf).toFixed(1)} GW`;
+
+      document.getElementById("out-int-pct").textContent = `${intensityCut.toFixed(1)}%`;
+      document.getElementById("bar-int").style.width = `${Math.min(100, (intensityCut / 45) * 100)}%`;
+      const badgeInt = document.getElementById("badge-int");
+      badgeInt.className = intensityCut >= 45 ? "badge ok" : "badge warn";
+      badgeInt.textContent = intensityCut >= 45 ? "On Track (Target: 45%)" : `Gap: ${(45 - intensityCut).toFixed(1)}%`;
+    }
+    ["sim-re", "sim-ev", "sim-bess", "sim-ind"].forEach(id => {
+      document.getElementById(id).addEventListener("input", updateSimulator);
+    });
+    updateSimulator();
+
+    // --- 7. Policy Module 5: Regulatory Gazette & Policy Diff Tracker ---
+    const GAZETTE_ITEMS = [
+      {
+        date: "Nov 2026",
+        agency: "MNRE",
+        title: "PM Surya Ghar Crosses 65.26 Lakh Households",
+        diff: "What Changed: Accelerated DISCOM net-metering approvals and simplified vendor empanelment pushed residential rooftop solar adoption past 65 lakh homes."
+      },
+      {
+        date: "Aug 2026",
+        agency: "MNRE",
+        title: "GOBARdhan – National Circular Bioenergy Scheme Approved",
+        diff: "What Changed: New ₹23,731 crore multi-year outlay (FY26–27 to FY35–36) replacing fragmented biogas grants with unified CBG blending and pipeline incentives."
+      },
+      {
+        date: "Apr 2026",
+        agency: "MoP / BEE",
+        title: "FY 2026–27 Renewable Consumption Obligation (RCO) Enforced",
+        diff: "What Changed: Mandatory RCO stepped up from 33.01% to 35.95% for DISCOMs, open-access, and captive consumers, with strict Distributed RE sub-targets."
+      },
+      {
+        date: "Feb 2026",
+        agency: "MoP / BEE",
+        title: "Draft National Electricity Policy (NEP) 2026 Released",
+        diff: "What Changed: Introduces formal frameworks for Distributed Energy Aggregators, demand-side management, and mandatory grid-scale BESS planning."
+      },
+      {
+        date: "Jan 2026",
+        agency: "International",
+        title: "EU Carbon Border Adjustment Mechanism (CBAM) Definitive Regime",
+        diff: "What Changed: Transitioned from reporting-only to mandatory financial CBAM certificate purchases for EU imports of steel, cement, aluminium, fertilisers, and hydrogen."
+      }
+    ];
+
+    function renderGazette() {
+      const q = document.getElementById("gazette-search").value.toLowerCase();
+      const ag = document.getElementById("gazette-agency").value;
+      const items = GAZETTE_ITEMS.filter(i =>
+        (ag === "all" || i.agency === ag) &&
+        (i.title.toLowerCase().includes(q) || i.diff.toLowerCase().includes(q) || i.agency.toLowerCase().includes(q))
+      );
+      document.getElementById("gazette-list").innerHTML = items.length
+        ? items.map(i => `
+          <div class="gazette-item">
+            <div class="gazette-meta"><span class="badge">${i.agency}</span> ${i.date}</div>
+            <h3>${i.title}</h3>
+            <div class="diff-box">${i.diff}</div>
+          </div>
+        `).join("")
+        : `<p class="status-note">No regulatory updates match your search.</p>`;
+    }
+    document.getElementById("gazette-search").addEventListener("input", renderGazette);
+    document.getElementById("gazette-agency").addEventListener("change", renderGazette);
+    renderGazette();
+
+    // --- 8. Solar & Carbon Calculators ---
+    document.getElementById("solar-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const units = parseFloat(document.getElementById("solar-units").value);
+      const tariff = parseFloat(document.getElementById("solar-tariff").value);
+      const special = document.getElementById("solar-special").checked;
+      const kw = Math.max(1.0, Math.round((units / 120) * 10) / 10);
+      let subsidy = kw <= 2 ? kw * 30000 : kw <= 3 ? 60000 + (kw - 2) * 18000 : 78000;
+      if (special) subsidy = Math.round(subsidy * 1.10);
+      const gross = kw * 55000, net = Math.max(0, gross - subsidy);
+      const annualGen = kw * 1440, annualSavings = annualGen * tariff;
+      const payback = annualSavings > 0 ? (net / annualSavings).toFixed(1) : 0;
+      const box = document.getElementById("solar-result");
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <strong>Recommended System:</strong> ${kw} kW<br>
+        <strong>Gross Cost:</strong> ₹${gross.toLocaleString("en-IN")} | <strong>Subsidy:</strong> ₹${subsidy.toLocaleString("en-IN")}<br>
+        <strong>Net Cost:</strong> ₹${net.toLocaleString("en-IN")}<br>
+        <strong>Est. Annual Savings:</strong> ₹${Math.round(annualSavings).toLocaleString("en-IN")} (${payback} yrs payback)
+      `;
+    });
+
+    document.getElementById("carbon-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const ef = parseFloat(document.getElementById("carbon-region").value);
+      const kwh = parseFloat(document.getElementById("carbon-kwh").value);
+      const km = parseFloat(document.getElementById("carbon-km").value);
+      const fuel = document.getElementById("carbon-fuel").value;
+      const lpg = parseFloat(document.getElementById("carbon-lpg").value);
+      const elecCo2 = kwh * ef;
+      const transCo2 = km * ({ petrol: 0.192, diesel: 0.171, ev: 0.15 * ef }[fuel] || 0.192);
+      const lpgCo2 = lpg * 42.5;
+      const monthly = elecCo2 + transCo2 + lpgCo2;
+      const box = document.getElementById("carbon-result");
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <strong>Monthly Footprint:</strong> ${monthly.toFixed(1)} kg CO₂<br>
+        <strong>Annual Footprint:</strong> ${((monthly * 12) / 1000).toFixed(2)} tonnes CO₂/year<br>
+        <strong>Trees to Offset:</strong> ~${Math.round((monthly * 12) / 21)} mature trees/year
+      `;
+    });
+
+    // --- 9. Voice, Text & Image Assistant ---
+    let voiceEnabled = true, uploadedImageDataUrl = null, uploadedImageName = "";
+    const ttsBtn = document.getElementById("tts-toggle");
+    ttsBtn.addEventListener("click", () => {
+      voiceEnabled = !voiceEnabled;
+      ttsBtn.textContent = voiceEnabled ? "🔊 Voice Output: ON" : "🔇 Voice Output: OFF";
+      if (!voiceEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    });
+    function speakText(text) {
+      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-IN";
+      window.speechSynthesis.speak(u);
+    }
+
+    const imageInput = document.getElementById("image-upload");
+    const previewBox = document.getElementById("upload-preview");
+    imageInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      uploadedImageName = file.name;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        uploadedImageDataUrl = ev.target.result;
+        document.getElementById("preview-img").src = uploadedImageDataUrl;
+        document.getElementById("preview-name").textContent = file.name;
+        previewBox.classList.remove("hidden");
+      };
+      r.readAsDataURL(file);
+    });
+    document.getElementById("clear-img").addEventListener("click", () => {
+      uploadedImageDataUrl = null; uploadedImageName = ""; imageInput.value = "";
+      previewBox.classList.add("hidden");
+    });
+
+    const micBtn = document.getElementById("mic-btn");
+    const voiceStatus = document.getElementById("voice-status");
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const rec = new SpeechRecognition();
+      rec.lang = "en-IN";
+      micBtn.addEventListener("click", () => {
+        try { rec.start(); micBtn.classList.add("recording"); micBtn.textContent = "🔴 Listening..."; }
+        catch { voiceStatus.textContent = "Microphone unavailable or blocked."; }
+      });
+      rec.onresult = (ev) => { document.getElementById("chat-input").value = ev.results[0][0].transcript; };
+      rec.onerror = () => { voiceStatus.textContent = "Voice input blocked in iframe; type your question instead."; };
+      rec.onend = () => { micBtn.classList.remove("recording"); micBtn.textContent = "🎤 Speak"; };
+    } else {
+      micBtn.disabled = true; micBtn.textContent = "🎤 N/A";
+    }
+
+    document.getElementById("chat-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("chat-input");
+      const text = input.value.trim();
+      if (!text && !uploadedImageDataUrl) return;
+      const chatWindow = document.getElementById("chat-window");
+      let userHtml = `<div class="msg user">${text || "Uploaded an image"}`;
+      if (uploadedImageDataUrl) userHtml += `<img src="${uploadedImageDataUrl}" alt="Upload" />`;
+      chatWindow.innerHTML += userHtml + `</div>`;
+
+      const q = (text + " " + uploadedImageName).toLowerCase();
+      let reply = "Ask me about RCO targets, EU CBAM, PM Surya Ghar, GOBARdhan, BEE PRSF, or India's 2030 NDC goals.";
+      if (uploadedImageDataUrl) {
+        reply = "Image received! Use the India Solar Calculator for electricity bills or check the Scheme Matcher above for rooftop, MSME, and bioenergy subsidies.";
+      } else if (q.includes("rco") || q.includes("rpo")) {
+        reply = "India's Renewable Consumption Obligation (RCO) is 35.95% in FY 2026–27, rising to 43.33% by FY 2029–30, with dedicated wind, hydro, and distributed RE sub-targets.";
+      } else if (q.includes("cbam") || q.includes("ccts") || q.includes("carbon price")) {
+        reply = "EU CBAM entered its definitive financial phase in January 2026. Domestic carbon prices paid under India's CCTS can be deducted from EU CBAM certificate liabilities.";
+      } else if (q.includes("gobardhan") || q.includes("bioenergy") || q.includes("cbg")) {
+        reply = "The GOBARdhan National Circular Bioenergy Scheme (₹23,731 crore outlay for FY 2026–27 to FY 2035–36) scales Compressed Biogas and circular waste-to-energy projects.";
+      } else if (q.includes("surya ghar") || q.includes("subsidy")) {
+        reply = "PM Surya Ghar offers ₹30,000/kW up to 2 kW and ₹18,000 for the 3rd kW (capped at ₹78,000), having crossed 65.26 lakh beneficiary households by November 2026.";
+      } else if (q.includes("ndc") || q.includes("panchamrit") || q.includes("2030")) {
+        reply = "India's 2030 NDCs target 500 GW of non-fossil power capacity and a 45% reduction in GDP emissions intensity from 2005 levels. Test pathways in the NDC Simulator above.";
+      }
+
+      chatWindow.innerHTML += `<div class="msg bot">${reply}</div>`;
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+      speakText(reply);
+      input.value = ""; uploadedImageDataUrl = null; uploadedImageName = ""; imageInput.value = "";
+      previewBox.classList.add("hidden");
+    });
+  </script>
+</body>
+</html>
